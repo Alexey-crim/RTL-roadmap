@@ -1,0 +1,78 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build YADRO RTL Roadmap APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build web bundle
+        run: npm run build
+
+      - name: Initialize Capacitor Android project
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+
+      - name: Generate Android launcher icons and splash screens
+        run: |
+          npx --yes @capacitor/assets generate --android \
+            --iconBackgroundColor '#07171B' \
+            --iconBackgroundColorDark '#07171B' \
+            --splashBackgroundColor '#070D11' \
+            --splashBackgroundColorDark '#070D11' || true
+
+      - name: Sync web assets into Android project
+        run: npx cap sync android
+
+      - name: Accept Android SDK licenses
+        run: |
+          SDK_DIR="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          SDKMANAGER="$(find "$SDK_DIR" -name sdkmanager 2>/dev/null | head -n 1 || true)"
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          fi
+
+      - name: Compile Android Debug APK
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Prepare APK artifact
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk YADRO-RTL-Roadmap.apk
+
+      - name: Upload YADRO-RTL-Roadmap.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: YADRO-RTL-Roadmap-APK
+          path: YADRO-RTL-Roadmap.apk
+          retention-days: 90

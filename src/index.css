@@ -1,0 +1,203 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Manrope", "IBM Plex Sans", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Crisp Cool Oceanic Slate Neutrals (calm, airy light / serene abyssal dark) */
+  --color-slate-50: #F4F8F9;
+  --color-slate-100: #E9F1F3;
+  --color-slate-200: #D8E4E7;
+  --color-slate-300: #BBD0D5;
+  --color-slate-400: #7B969C;
+  --color-slate-500: #546F76;
+  --color-slate-600: #395158;
+  --color-slate-700: #22353C;
+  --color-slate-800: #16242A;
+  --color-slate-900: #0E191E;
+  --color-slate-950: #070D11;
+
+  /* Primary Brand Family: Deep Sea-Wave Teal / Mint / Turquoise */
+  --color-blue-50: #F0FDFA;
+  --color-blue-100: #CCFBF1;
+  --color-blue-200: #99F6E4;
+  --color-blue-300: #5EEAD4;
+  --color-blue-400: #2DD4BF;
+  --color-blue-500: #14B8A6;
+  --color-blue-600: #0D9488;
+  --color-blue-700: #0F766E;
+  --color-blue-800: #115E59;
+  --color-blue-900: #134E4A;
+  --color-blue-950: #042F2E;
+
+  /* Harmonized Sea-Foam Mint for Completed / Confident States (eliminates grassy green clash) */
+  --color-emerald-50: #ECFEFC;
+  --color-emerald-100: #CCFBF1;
+  --color-emerald-200: #99F6E4;
+  --color-emerald-300: #5EEAD4;
+  --color-emerald-400: #2DD4BF;
+  --color-emerald-500: #14B8A6;
+  --color-emerald-600: #0D9488;
+  --color-emerald-700: #0F766E;
+  --color-emerald-800: #115E59;
+  --color-emerald-900: #134E4A;
+  --color-emerald-950: #052E2B;
+
+  /* Luminous Mint / Turquoise Gradient Companion */
+  --color-indigo-400: #5EEAD4;
+  --color-indigo-500: #2DD4BF;
+  --color-indigo-600: #06B6D4;
+
+  /* Clear Lagoon Turquoise / Cyan for Track Projections & Benchmarks */
+  --color-violet-50: #ECFEFF;
+  --color-violet-100: #CFFAFE;
+  --color-violet-200: #A5F3FC;
+  --color-violet-300: #67E8F9;
+  --color-violet-400: #22D3EE;
+  --color-violet-500: #06B6D4;
+  --color-violet-600: #0891B2;
+  --color-violet-700: #0E7490;
+  --color-violet-800: #155E75;
+  --color-violet-900: #164E63;
+  --color-violet-950: #082F3C;
+
+  /* Secondary Accent Family (Attention / Borderline / Target): Crisp Sky / Azure Blue */
+  --color-amber-50: #F0F9FF;
+  --color-amber-100: #E0F2FE;
+  --color-amber-200: #BAE6FD;
+  --color-amber-300: #7DD3FC;
+  --color-amber-400: #38BDF8;
+  --color-amber-500: #0EA5E9;
+  --color-amber-600: #0284C7;
+  --color-amber-700: #0369A1;
+  --color-amber-800: #075985;
+  --color-amber-900: #0C4A6E;
+  --color-amber-950: #082F49;
+
+  --color-orange-50: #F0F9FF;
+  --color-orange-100: #E0F2FE;
+  --color-orange-200: #BAE6FD;
+  --color-orange-300: #7DD3FC;
+  --color-orange-400: #38BDF8;
+  --color-orange-500: #0EA5E9;
+  --color-orange-600: #0284C7;
+  --color-orange-700: #0369A1;
+  --color-orange-800: #075985;
+  --color-orange-900: #0C4A6E;
+  --color-orange-950: #082F49;
+
+  --color-yellow-50: #F0F9FF;
+  --color-yellow-100: #E0F2FE;
+  --color-yellow-200: #BAE6FD;
+  --color-yellow-300: #7DD3FC;
+  --color-yellow-400: #38BDF8;
+  --color-yellow-500: #0EA5E9;
+  --color-yellow-600: #0284C7;
+  --color-yellow-700: #0369A1;
+  --color-yellow-800: #075985;
+  --color-yellow-900: #0C4A6E;
+  --color-yellow-950: #082F49;
+
+  /* Critical / Risk / High-Priority Accent: Rich Cobalt / Sapphire Blue */
+  --color-red-50: #EFF6FF;
+  --color-red-100: #DBEAFE;
+  --color-red-200: #BFDBFE;
+  --color-red-300: #93C5FD;
+  --color-red-400: #60A5FA;
+  --color-red-500: #3B82F6;
+  --color-red-600: #2563EB;
+  --color-red-700: #1D4ED8;
+  --color-red-800: #1E40AF;
+  --color-red-900: #1E3A8A;
+  --color-red-950: #172554;
+
+  --color-rose-50: #EFF6FF;
+  --color-rose-100: #DBEAFE;
+  --color-rose-200: #BFDBFE;
+  --color-rose-300: #93C5FD;
+  --color-rose-400: #60A5FA;
+  --color-rose-500: #3B82F6;
+  --color-rose-600: #2563EB;
+  --color-rose-700: #1D4ED8;
+  --color-rose-800: #1E40AF;
+  --color-rose-900: #1E3A8A;
+  --color-rose-950: #172554;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    letter-spacing: -0.028em;
+  }
+
+  h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.018em;
+  }
+
+  .dark body {
+    letter-spacing: 0.004em;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button, a, select, input {
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@layer components {
+  /* Serene Atmospheric Oceanic Canvas (zero visual static, calm spatial depth) */
+  .studio-canvas {
+    background-color: #F3F7F8;
+    background-image:
+      radial-gradient(ellipse 85% 45% at 50% -10%, rgba(20, 184, 166, 0.075), transparent 72%),
+      radial-gradient(ellipse 60% 40% at 95% 15%, rgba(14, 165, 233, 0.045), transparent 70%);
+    background-attachment: fixed;
+  }
+
+  .dark .studio-canvas {
+    background-color: #070D11;
+    background-image:
+      radial-gradient(ellipse 80% 42% at 50% -12%, rgba(20, 184, 166, 0.11), transparent 70%),
+      radial-gradient(ellipse 55% 38% at 92% 18%, rgba(56, 189, 248, 0.055), transparent 68%);
+    background-attachment: fixed;
+  }
+
+  /* Crisp Architectural Sea-Glass Card — unified 16px radius & quiet elevation */
+  .surface-card {
+    @apply bg-white dark:bg-[#0E181E] border border-[#DCE7E9] dark:border-[#99F6E4]/[0.08] rounded-2xl shadow-[0_1px_2px_rgba(11,29,34,0.03),0_12px_32px_-20px_rgba(15,118,110,0.12)] dark:shadow-[inset_0_1px_0_rgba(153,246,228,0.055),0_18px_36px_-22px_rgba(0,0,0,0.72)];
+  }
+
+  .surface-subtle {
+    @apply bg-[#F1F7F8] dark:bg-[#132027] border border-[#DCE7E9]/90 dark:border-[#99F6E4]/[0.07] rounded-xl;
+  }
+
+  .segmented-rail {
+    @apply inline-flex items-center gap-0.5 p-1 rounded-xl bg-[#EAF2F3] dark:bg-[#091014] border border-[#D7E4E6] dark:border-[#99F6E4]/[0.08];
+  }
+
+  .segmented-item-active {
+    @apply bg-white text-[#0F766E] dark:bg-[#15272F] dark:text-[#5EEAD4] shadow-[0_1px_3px_rgba(11,29,34,0.08),0_0_0_1px_rgba(15,118,110,0.08)] dark:shadow-[inset_0_1px_0_rgba(153,246,228,0.09),0_1px_3px_rgba(0,0,0,0.4)];
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

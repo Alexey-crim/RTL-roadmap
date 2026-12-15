@@ -1,0 +1,389 @@
+{
+  "entities": {
+    "UserRoadmapProfile": {
+      "title": "UserRoadmapProfile",
+      "description": "Stores a user's roadmap configuration, specialization track preference, and study pacing target.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "selectedTrack": {
+          "type": "string",
+          "enum": ["all", "cpu", "asic"],
+          "description": "Active specialization branch filter: all tracks, Branch A CPU (RISC-V), or Branch B ASIC (GDSII)."
+        },
+        "includeReserve": {
+          "type": "boolean",
+          "description": "Whether optional reserve tasks are included in overall progress metrics."
+        },
+        "dailyTargetMinutes": {
+          "type": "integer",
+          "description": "Daily study goal in minutes (between 15 and 480)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest profile update."
+        }
+      },
+      "required": [
+        "uid",
+        "selectedTrack",
+        "includeReserve",
+        "dailyTargetMinutes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TaskProgressState": {
+      "title": "TaskProgressState",
+      "description": "Stores a user's completion status, review queue flag, personal notes, 4-step engineering checklist, and optional rescheduled deadline for a roadmap task.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "taskId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Deterministic identifier of the roadmap task (e.g. task_001)."
+        },
+        "done": {
+          "type": "boolean",
+          "description": "Whether the user has completed this task."
+        },
+        "review": {
+          "type": "boolean",
+          "description": "Whether this task is flagged for spaced repetition review."
+        },
+        "personalNote": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "User's personal engineering notes, synthesis observations, or interview takeaways."
+        },
+        "checklist": {
+          "type": "object",
+          "description": "4-step engineering acceptance checklist (step1..step4 booleans)."
+        },
+        "customDueDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Optional user-rescheduled deadline in YYYY-MM-DD format, or empty string to use CSV default."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when this task override was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest task state update."
+        }
+      },
+      "required": [
+        "userId",
+        "taskId",
+        "done",
+        "review",
+        "personalNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomRoadmapTask": {
+      "title": "CustomRoadmapTask",
+      "description": "User-created custom study or project task integrated into the roadmap timeline, analytics, and export.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "taskId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique identifier for the custom task."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Task title."
+        },
+        "branch": {
+          "type": "string",
+          "enum": [
+            "Общая база",
+            "Ветка А: CPU (RISC-V)",
+            "Ветка Б: ASIC (GDSII)",
+            "Резерв"
+          ],
+          "description": "Specialization branch."
+        },
+        "minutes": {
+          "type": "integer",
+          "description": "Estimated study duration in minutes (5..480)."
+        },
+        "isoDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Target deadline in YYYY-MM-DD format or empty string."
+        },
+        "stage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Roadmap stage label."
+        },
+        "section": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Topic section label."
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["Easy", "Medium", "Hard", "Expert", "Практика"],
+          "description": "Task difficulty level."
+        },
+        "roadmapNote": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Short engineering description or goal."
+        },
+        "materialUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional external study link."
+        },
+        "done": {
+          "type": "boolean",
+          "description": "Completion status."
+        },
+        "review": {
+          "type": "boolean",
+          "description": "Review queue flag."
+        },
+        "personalNote": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Personal study notes."
+        },
+        "checklist": {
+          "type": "object",
+          "description": "4-step engineering acceptance checklist (step1..step4 booleans)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "userId",
+        "taskId",
+        "title",
+        "branch",
+        "minutes",
+        "isoDate",
+        "stage",
+        "section",
+        "difficulty",
+        "roadmapNote",
+        "materialUrl",
+        "done",
+        "review",
+        "personalNote",
+        "checklist",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SkillRating": {
+      "title": "SkillRating",
+      "description": "User's self-assessed RTL competency level on a 0-5 integer scale for one of the 8 core engineering competencies.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "skillId": {
+          "type": "string",
+          "enum": [
+            "digital_timing",
+            "rtl_fsm_cdc",
+            "amba_buses",
+            "verification_sva",
+            "debug_bugs",
+            "specialization",
+            "embedded_c",
+            "project_interview"
+          ],
+          "description": "Identifier of the RTL competency axis."
+        },
+        "selfLevel": {
+          "type": "integer",
+          "description": "Self-assessed engineering skill level from 0 to 5."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of initial calibration or rating."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest self-assessment update."
+        }
+      },
+      "required": [
+        "userId",
+        "skillId",
+        "selfLevel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LevelSnapshot": {
+      "title": "LevelSnapshot",
+      "description": "Point-in-time engineering level snapshot recorded on calibration or manual checkpoint for tracking level growth over time.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "snapshotId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Deterministic or date-keyed identifier for the snapshot."
+        },
+        "recordedDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Date of snapshot in YYYY-MM-DD format."
+        },
+        "overallLevel": {
+          "type": "number",
+          "description": "Combined hybrid RTL level (0.0 to 5.0)."
+        },
+        "autoLevel": {
+          "type": "number",
+          "description": "Task-verified automatic RTL level (0.0 to 5.0)."
+        },
+        "selfAvg": {
+          "type": "number",
+          "description": "Average self-assessed level across 8 competencies (0.0 to 5.0)."
+        },
+        "completedTasks": {
+          "type": "integer",
+          "description": "Number of completed roadmap tasks at snapshot time (0..5000)."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["calibration", "manual", "milestone"],
+          "description": "How this level checkpoint was created."
+        },
+        "skillScores": {
+          "type": "object",
+          "description": "Map of the 8 competency IDs to combined numeric levels (0.0..5.0)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of snapshot creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of snapshot update."
+        }
+      },
+      "required": [
+        "userId",
+        "snapshotId",
+        "recordedDate",
+        "overallLevel",
+        "autoLevel",
+        "selfAvg",
+        "completedTasks",
+        "source",
+        "skillScores",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserRoadmapProfile"
+      },
+      "description": "Private roadmap settings document per authenticated user."
+    },
+    "/users/{userId}/taskStates/{taskId}": {
+      "schema": {
+        "$ref": "#/entities/TaskProgressState"
+      },
+      "description": "Private per-task completion, review queue, acceptance checklist, rescheduled deadline, and personal note overrides scoped to a user."
+    },
+    "/users/{userId}/customTasks/{customTaskId}": {
+      "schema": {
+        "$ref": "#/entities/CustomRoadmapTask"
+      },
+      "description": "Private user-created custom roadmap tasks scoped to a user."
+    },
+    "/users/{userId}/skillRatings/{skillId}": {
+      "schema": {
+        "$ref": "#/entities/SkillRating"
+      },
+      "description": "Private per-competency self-assessment ratings (0..5) scoped to a user."
+    },
+    "/users/{userId}/levelSnapshots/{snapshotId}": {
+      "schema": {
+        "$ref": "#/entities/LevelSnapshot"
+      },
+      "description": "Private chronological level snapshots for tracking engineering skill growth over time."
+    }
+  }
+}

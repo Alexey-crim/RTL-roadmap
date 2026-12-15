@@ -1,0 +1,571 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTaskId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidIsoDate(val) {
+      return val is string
+        && val.size() == 10
+        && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidOptionalIsoDate(val) {
+      return val is string
+        && val.size() <= 10
+        && (val == '' || val.matches('^\\d{4}-\\d{2}-\\d{2}$'));
+    }
+
+    function isValidChecklist(cl) {
+      return cl is map
+        && cl.keys().hasAll(['step1', 'step2', 'step3', 'step4'])
+        && cl.keys().hasOnly(['step1', 'step2', 'step3', 'step4'])
+        && cl.step1 is bool
+        && cl.step2 is bool
+        && cl.step3 is bool
+        && cl.step4 is bool;
+    }
+
+    function isValidBranch(branch) {
+      return branch is string
+        && branch.size() >= 1
+        && branch.size() <= 40
+        && (
+          branch == 'Общая база'
+          || branch == 'Ветка А: CPU (RISC-V)'
+          || branch == 'Ветка Б: ASIC (GDSII)'
+          || branch == 'Резерв'
+        );
+    }
+
+    function isValidDifficulty(diff) {
+      return diff is string
+        && diff.size() >= 1
+        && diff.size() <= 20
+        && (
+          diff == 'Easy'
+          || diff == 'Medium'
+          || diff == 'Hard'
+          || diff == 'Expert'
+          || diff == 'Практика'
+        );
+    }
+
+    function isValidSkillId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 32
+        && (
+          id == 'digital_timing'
+          || id == 'rtl_fsm_cdc'
+          || id == 'amba_buses'
+          || id == 'verification_sva'
+          || id == 'debug_bugs'
+          || id == 'specialization'
+          || id == 'embedded_c'
+          || id == 'project_interview'
+        );
+    }
+
+    function isValidLevelNumber(val) {
+      return (val is int || val is float) && val >= 0 && val <= 5;
+    }
+
+    function isValidSkillScoresMap(scores) {
+      return scores is map
+        && scores.keys().hasAll([
+          'digital_timing',
+          'rtl_fsm_cdc',
+          'amba_buses',
+          'verification_sva',
+          'debug_bugs',
+          'specialization',
+          'embedded_c',
+          'project_interview'
+        ])
+        && scores.keys().hasOnly([
+          'digital_timing',
+          'rtl_fsm_cdc',
+          'amba_buses',
+          'verification_sva',
+          'debug_bugs',
+          'specialization',
+          'embedded_c',
+          'project_interview'
+        ])
+        && isValidLevelNumber(scores.digital_timing)
+        && isValidLevelNumber(scores.rtl_fsm_cdc)
+        && isValidLevelNumber(scores.amba_buses)
+        && isValidLevelNumber(scores.verification_sva)
+        && isValidLevelNumber(scores.debug_bugs)
+        && isValidLevelNumber(scores.specialization)
+        && isValidLevelNumber(scores.embedded_c)
+        && isValidLevelNumber(scores.project_interview);
+    }
+
+    function isValidSnapshotSource(src) {
+      return src is string
+        && src.size() >= 1
+        && src.size() <= 20
+        && (src == 'calibration' || src == 'manual' || src == 'milestone');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'selectedTrack',
+          'includeReserve',
+          'dailyTargetMinutes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'selectedTrack',
+          'includeReserve',
+          'dailyTargetMinutes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.selectedTrack is string
+        && data.selectedTrack.size() >= 3
+        && data.selectedTrack.size() <= 4
+        && (data.selectedTrack == 'all' || data.selectedTrack == 'cpu' || data.selectedTrack == 'asic')
+        && data.includeReserve is bool
+        && data.dailyTargetMinutes is int
+        && data.dailyTargetMinutes >= 15
+        && data.dailyTargetMinutes <= 480
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTaskState(data, userId, taskId) {
+      return data.keys().hasAll([
+          'userId',
+          'taskId',
+          'done',
+          'review',
+          'personalNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'taskId',
+          'done',
+          'review',
+          'personalNote',
+          'checklist',
+          'customDueDate',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && data.taskId is string
+        && isValidTaskId(data.taskId)
+        && data.taskId == taskId
+        && data.done is bool
+        && data.review is bool
+        && data.personalNote is string
+        && data.personalNote.size() <= 4000
+        && (!('checklist' in data) || isValidChecklist(data.checklist))
+        && (!('customDueDate' in data) || isValidOptionalIsoDate(data.customDueDate))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomTask(data, userId, customTaskId) {
+      return data.keys().hasAll([
+          'userId',
+          'taskId',
+          'title',
+          'branch',
+          'minutes',
+          'isoDate',
+          'stage',
+          'section',
+          'difficulty',
+          'roadmapNote',
+          'materialUrl',
+          'done',
+          'review',
+          'personalNote',
+          'checklist',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'taskId',
+          'title',
+          'branch',
+          'minutes',
+          'isoDate',
+          'stage',
+          'section',
+          'difficulty',
+          'roadmapNote',
+          'materialUrl',
+          'done',
+          'review',
+          'personalNote',
+          'checklist',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && data.taskId is string
+        && isValidTaskId(data.taskId)
+        && data.taskId == customTaskId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && isValidBranch(data.branch)
+        && data.minutes is int
+        && data.minutes >= 5
+        && data.minutes <= 480
+        && isValidOptionalIsoDate(data.isoDate)
+        && data.stage is string
+        && data.stage.size() >= 1
+        && data.stage.size() <= 80
+        && data.section is string
+        && data.section.size() >= 1
+        && data.section.size() <= 60
+        && isValidDifficulty(data.difficulty)
+        && data.roadmapNote is string
+        && data.roadmapNote.size() <= 1000
+        && data.materialUrl is string
+        && data.materialUrl.size() <= 500
+        && data.done is bool
+        && data.review is bool
+        && data.personalNote is string
+        && data.personalNote.size() <= 4000
+        && isValidChecklist(data.checklist)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSkillRating(data, userId, skillId) {
+      return data.keys().hasAll([
+          'userId',
+          'skillId',
+          'selfLevel',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'skillId',
+          'selfLevel',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && data.skillId is string
+        && isValidSkillId(data.skillId)
+        && data.skillId == skillId
+        && data.selfLevel is int
+        && data.selfLevel >= 0
+        && data.selfLevel <= 5
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLevelSnapshot(data, userId, snapshotId) {
+      return data.keys().hasAll([
+          'userId',
+          'snapshotId',
+          'recordedDate',
+          'overallLevel',
+          'autoLevel',
+          'selfAvg',
+          'completedTasks',
+          'source',
+          'skillScores',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'snapshotId',
+          'recordedDate',
+          'overallLevel',
+          'autoLevel',
+          'selfAvg',
+          'completedTasks',
+          'source',
+          'skillScores',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && data.snapshotId is string
+        && isValidTaskId(data.snapshotId)
+        && data.snapshotId == snapshotId
+        && isValidIsoDate(data.recordedDate)
+        && isValidLevelNumber(data.overallLevel)
+        && isValidLevelNumber(data.autoLevel)
+        && isValidLevelNumber(data.selfAvg)
+        && data.completedTasks is int
+        && data.completedTasks >= 0
+        && data.completedTasks <= 5000
+        && isValidSnapshotSource(data.source)
+        && isValidSkillScoresMap(data.skillScores)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Master Gate Helpers ---
+    function parentUserExistsAndMatches(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+    }
+
+    // --- Collection: /users/{userId} ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['selectedTrack', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['includeReserve', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['dailyTargetMinutes', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['selectedTrack', 'includeReserve', 'dailyTargetMinutes', 'updatedAt'])
+        );
+
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+
+      // --- Subcollection: /users/{userId}/taskStates/{taskId} ---
+      match /taskStates/{taskId} {
+        allow get: if isValidId(userId)
+          && isValidTaskId(taskId)
+          && isOwner(userId)
+          && parentUserExistsAndMatches(userId);
+
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidTaskId(taskId)
+          && isValidTaskState(incoming(), userId, taskId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExistsAndMatches(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidTaskId(taskId)
+          && isValidTaskState(incoming(), userId, taskId)
+          && incoming().userId == existing().userId
+          && incoming().taskId == existing().taskId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['done', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['review', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['personalNote', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['checklist', 'done', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['customDueDate', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['done', 'review', 'personalNote', 'checklist', 'customDueDate', 'updatedAt'])
+          )
+          && parentUserExistsAndMatches(userId);
+
+        allow delete: if isValidId(userId)
+          && isValidTaskId(taskId)
+          && isVerifiedOwner(userId)
+          && parentUserExistsAndMatches(userId);
+      }
+
+      // --- Subcollection: /users/{userId}/customTasks/{customTaskId} ---
+      match /customTasks/{customTaskId} {
+        allow get: if isValidId(userId)
+          && isValidTaskId(customTaskId)
+          && isOwner(userId)
+          && parentUserExistsAndMatches(userId);
+
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidTaskId(customTaskId)
+          && isValidCustomTask(incoming(), userId, customTaskId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExistsAndMatches(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidTaskId(customTaskId)
+          && isValidCustomTask(incoming(), userId, customTaskId)
+          && incoming().userId == existing().userId
+          && incoming().taskId == existing().taskId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['done', 'review', 'personalNote', 'checklist', 'isoDate', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'branch', 'minutes', 'isoDate', 'stage', 'section', 'difficulty', 'roadmapNote', 'materialUrl', 'updatedAt'])
+          )
+          && parentUserExistsAndMatches(userId);
+
+        allow delete: if isValidId(userId)
+          && isValidTaskId(customTaskId)
+          && isVerifiedOwner(userId)
+          && parentUserExistsAndMatches(userId);
+      }
+
+      // --- Subcollection: /users/{userId}/skillRatings/{skillId} ---
+      match /skillRatings/{skillId} {
+        allow get: if isValidId(userId)
+          && isValidSkillId(skillId)
+          && isOwner(userId)
+          && parentUserExistsAndMatches(userId);
+
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidSkillId(skillId)
+          && isValidSkillRating(incoming(), userId, skillId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExistsAndMatches(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidSkillId(skillId)
+          && isValidSkillRating(incoming(), userId, skillId)
+          && incoming().userId == existing().userId
+          && incoming().skillId == existing().skillId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['selfLevel', 'updatedAt'])
+          )
+          && parentUserExistsAndMatches(userId);
+
+        allow delete: if isValidId(userId)
+          && isValidSkillId(skillId)
+          && isVerifiedOwner(userId)
+          && parentUserExistsAndMatches(userId);
+      }
+
+      // --- Subcollection: /users/{userId}/levelSnapshots/{snapshotId} ---
+      match /levelSnapshots/{snapshotId} {
+        allow get: if isValidId(userId)
+          && isValidTaskId(snapshotId)
+          && isOwner(userId)
+          && parentUserExistsAndMatches(userId);
+
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidTaskId(snapshotId)
+          && isValidLevelSnapshot(incoming(), userId, snapshotId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExistsAndMatches(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidTaskId(snapshotId)
+          && isValidLevelSnapshot(incoming(), userId, snapshotId)
+          && incoming().userId == existing().userId
+          && incoming().snapshotId == existing().snapshotId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'recordedDate',
+              'overallLevel',
+              'autoLevel',
+              'selfAvg',
+              'completedTasks',
+              'source',
+              'skillScores',
+              'updatedAt'
+            ])
+          )
+          && parentUserExistsAndMatches(userId);
+
+        allow delete: if isValidId(userId)
+          && isValidTaskId(snapshotId)
+          && isVerifiedOwner(userId)
+          && parentUserExistsAndMatches(userId);
+      }
+    }
+  }
+}

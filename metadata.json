@@ -1,0 +1,8 @@
+{
+  "name": "YADRO RTL Roadmap",
+  "description": "Интерактивный 27-недельный план подготовки к RTL/ASIC/RISC-V собеседованиям в YADRO: трекер задач, ветки специализации CPU и ASIC, очередь повтора и личные заметки.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
